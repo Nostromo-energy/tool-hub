@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IceBrick failure simulator</title>
+<meta name="claude:search" content="Interactive simulator that runs the IceBrick IT Capacity Calculator engine on a data center baseline and degrades the thermal store with two sliders: lost discharge power and lost usable storage capacity. It shows how much of the added IT survives, a 24-hour stream of added IT delivered versus curtailed in kW, IceBrick discharge against its power limit, stored cooling through the day, and a sensitivity grid. Similar to an engineering what-if calculator or a reliability dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--page:#EDEDED;--bg:#FFFFFF;--panel:#F5F5F5;--ink:#232323;--mut:#5F5F5F;--line:#D2D2D2;--grid:#EBEBEB;--red:#BC2327;--redsoft:#F1C9CA;--short:#7A1A1D;--deliv:#65788B;--slate:#3E4C5A;--bluegrey:#AEC0D2;--coolg:#CFCFCF;--chg:#E8A2A4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip}
+svg text{font-family:Montserrat,system-ui,sans-serif}
+h1,h2{margin:0;line-height:1.15;font-weight:700;letter-spacing:-.01em}h2{font-size:20px;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top.wrap{padding:24px 20px 20px}
+.sub{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#141414;color:#fff;padding:0 0 34px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0 30px}.logo{height:34px;width:auto;display:block}.bar span{font-size:13px;font-weight:600;color:#D2D2D2;border-left:3px solid var(--red);padding:2px 0 2px 10px}
+@media(max-width:600px){.bar span{display:none}}
+header h1{font-size:clamp(30px,4.4vw,52px);font-weight:700}
+header h1 b{color:#fff;font-weight:700;box-shadow:inset 0 -.14em 0 var(--red)}
+header p{margin:14px 0 0;color:#D2D2D2;max-width:780px;font-size:17px}
+.top{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;padding:24px 20px 20px}
+.top main{background:var(--bg);padding:24px 26px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.ctl{background:var(--bg);padding:22px}
+.ctl h3{margin:0 0 12px;font-size:12px;color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.sl{margin-bottom:18px}
+.sl label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.sl output{color:var(--red);font-variant-numeric:tabular-nums}
+.sl small{display:block;color:var(--mut);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:#BC2327}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.fld label{display:block;font-size:13px;color:var(--mut)}
+.anote{font-size:12px;color:var(--mut);align-self:end;padding-bottom:6px}.anote button{font:inherit;font-size:12px;color:var(--red);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline}
+.fld input{width:100%;font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:0;background:var(--panel);color:var(--ink)}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #BC2327;outline-offset:2px}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--mut);min-height:32px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}
+.btns button{font:inherit;font-size:13px;font-weight:600;padding:8px 12px;min-height:40px;border-radius:0;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.btns button:hover{background:var(--red);border-color:var(--red);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{border-top:4px solid var(--line);padding-top:10px}
+.k.t{border-color:var(--slate)}.k.r{border-color:var(--red)}
+.k span{display:block;font-size:13px;color:var(--mut)}
+.k b{display:block;font-size:clamp(22px,3vw,32px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.k i{font-style:normal;font-size:13px;color:var(--mut)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%}.chart svg .lb{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:4px 0 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:0;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:0;padding:6px 9px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;white-space:nowrap;z-index:2}
+.busy{font-size:13px;color:var(--mut);min-height:20px}
+</style>
+<header><div class="wrap">
+<div class="bar"><svg class="logo" fill="#fff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 225 60" role="img" aria-label="Nostromo"><path d="M37.66 5.93L29.43 15.72L26.34 0.70L21.77 9.03L15.91 11.63L13.68 22.28L41.03 22.26L37.66 5.93Z"/><path d="M9.13 15.48L7.73 22.28H10.54L9.13 15.48Z"/><path d="M41.41 24.05H13.34L12.12 29.99L10.9 24.05H7.36L0 59.75C0 59.75 32.06 59.78 48.76 59.75C46.29 47.77 43.86 35.97 41.40 24.05L41.41 24.05Z"/><path d="M76.00 24.37H79.27V43.69H75.72L64.77 29.59V43.69H61.51V24.37H64.78L76.00 38.80V24.37Z"/><path d="M99.70 41.02C97.74 42.86 95.15 43.88 92.45 43.88C89.76 43.88 87.17 42.86 85.21 41.02C84.25 40.10 83.50 38.99 82.99 37.76C82.49 36.53 82.25 35.21 82.28 33.89C82.25 32.56 82.49 31.24 82.99 30.01C83.50 28.78 84.25 27.67 85.21 26.75C87.17 24.91 89.76 23.89 92.45 23.89C95.15 23.89 97.74 24.91 99.70 26.75C100.66 27.67 101.41 28.78 101.91 30.01C102.42 31.24 102.66 32.56 102.63 33.89C102.66 35.21 102.42 36.53 101.91 37.76C101.41 38.99 100.66 40.10 99.70 41.02ZM97.31 28.93C96.68 28.28 95.92 27.76 95.09 27.41C94.26 27.06 93.36 26.88 92.45 26.88C91.55 26.88 90.65 27.06 89.82 27.41C88.99 27.76 88.23 28.28 87.60 28.93C86.33 30.27 85.62 32.04 85.62 33.89C85.62 35.73 86.33 37.51 87.60 38.85C88.23 39.50 88.99 40.01 89.82 40.36C90.65 40.71 91.55 40.90 92.45 40.90C93.36 40.90 94.26 40.71 95.09 40.36C95.92 40.01 96.68 39.50 97.31 38.85C98.58 37.51 99.28 35.73 99.28 33.89C99.28 32.04 98.58 30.27 97.31 28.93Z"/><path d="M111.49 26.90C110.67 26.87 109.86 27.07 109.16 27.48C108.86 27.66 108.62 27.92 108.46 28.23C108.30 28.54 108.22 28.89 108.24 29.23C108.22 29.59 108.30 29.94 108.46 30.26C108.62 30.57 108.86 30.84 109.16 31.03C110.38 31.68 111.69 32.13 113.04 32.37C114.67 32.69 116.21 33.38 117.52 34.38C118.04 34.87 118.45 35.47 118.71 36.13C118.97 36.79 119.08 37.50 119.03 38.21C119.05 39.00 118.89 39.77 118.56 40.49C118.23 41.20 117.74 41.82 117.12 42.31C115.70 43.41 113.93 43.97 112.12 43.89C109.14 43.90 106.27 42.78 104.08 40.76L106.13 38.30C107.77 39.87 109.93 40.78 112.21 40.84C113.09 40.89 113.97 40.65 114.71 40.17C115.00 39.97 115.24 39.70 115.40 39.38C115.56 39.07 115.64 38.72 115.63 38.37C115.65 38.03 115.57 37.69 115.42 37.39C115.27 37.08 115.04 36.82 114.76 36.63C113.83 36.08 112.82 35.69 111.76 35.49C110.66 35.25 109.58 34.94 108.52 34.56C107.81 34.29 107.15 33.92 106.56 33.45C105.97 32.97 105.51 32.36 105.21 31.67C104.91 30.97 104.79 30.22 104.84 29.46C104.80 28.67 104.96 27.87 105.30 27.15C105.64 26.43 106.15 25.80 106.79 25.33C108.2 24.32 109.89 23.81 111.61 23.87C112.87 23.88 114.11 24.08 115.29 24.49C116.44 24.86 117.51 25.44 118.44 26.20L116.71 28.66C116.02 28.09 115.23 27.66 114.38 27.39C113.45 27.07 112.47 26.90 111.49 26.89V26.90Z"/><path d="M130.37 27.35V43.69H127.10V27.35H121.24V24.37H136.22V27.35H130.37Z"/><path d="M154.64 30.64C154.64 33.83 153.25 35.84 150.46 36.67L155.52 43.70H151.38L146.76 37.20H142.47V43.70H139.21V24.37H146.40C149.35 24.37 151.46 24.86 152.73 25.86C154.01 26.85 154.64 28.45 154.64 30.64ZM150.30 33.37C150.66 33.02 150.93 32.58 151.11 32.11C151.28 31.63 151.34 31.13 151.30 30.62C151.36 30.14 151.3 29.65 151.12 29.20C150.94 28.74 150.65 28.34 150.28 28.03C149.15 27.46 147.89 27.22 146.63 27.33H142.49V34.24H146.55C148.4 34.24 149.64 33.95 150.31 33.38L150.30 33.37Z"/><path d="M174.40 41.02C172.44 42.86 169.85 43.88 167.16 43.88C164.47 43.88 161.87 42.86 159.91 41.02C158.95 40.10 158.20 38.99 157.70 37.76C157.19 36.53 156.95 35.21 156.98 33.89C156.95 32.56 157.19 31.24 157.70 30.01C158.20 28.78 158.95 27.67 159.91 26.75C161.87 24.91 164.47 23.89 167.16 23.89C169.85 23.89 172.44 24.91 174.40 26.75C175.36 27.67 176.11 28.78 176.62 30.01C177.12 31.24 177.36 32.56 177.33 33.89C177.36 35.21 177.12 36.53 176.62 37.76C176.11 38.99 175.36 40.10 174.40 41.02ZM172.01 28.93C171.38 28.28 170.63 27.76 169.79 27.41C168.96 27.06 168.06 26.88 167.16 26.88C166.25 26.88 165.36 27.06 164.52 27.41C163.69 27.76 162.93 28.28 162.30 28.93C161.03 30.27 160.33 32.04 160.33 33.89C160.33 35.73 161.03 37.51 162.30 38.85C162.93 39.50 163.69 40.01 164.52 40.36C165.36 40.71 166.25 40.90 167.16 40.90C168.06 40.90 168.96 40.71 169.79 40.36C170.63 40.01 171.38 39.50 172.01 38.85C173.28 37.51 173.99 35.73 173.99 33.89C173.99 32.04 173.28 30.27 172.01 28.93Z"/><path d="M183.06 43.69H179.80V24.37H184.88L190.71 36.50L196.55 24.37H201.61V43.69H198.35V28.59L191.60 41.99H189.77L183.05 28.59V43.69H183.06Z"/><path d="M221.48 41.02C219.52 42.86 216.93 43.88 214.24 43.88C211.55 43.88 208.96 42.86 206.99 41.02C206.04 40.10 205.28 38.99 204.78 37.76C204.27 36.53 204.03 35.21 204.06 33.89C204.03 32.56 204.27 31.24 204.78 30.01C205.28 28.78 206.04 27.67 206.99 26.75C208.96 24.91 211.55 23.89 214.24 23.89C216.93 23.89 219.52 24.91 221.48 26.75C222.44 27.67 223.19 28.78 223.70 30.01C224.20 31.24 224.45 32.56 224.41 33.89C224.45 35.21 224.20 36.53 223.70 37.76C223.19 38.99 222.44 40.10 221.48 41.02ZM219.09 28.93C218.46 28.28 217.71 27.76 216.87 27.41C216.04 27.06 215.14 26.88 214.24 26.88C213.33 26.88 212.44 27.06 211.60 27.41C210.77 27.76 210.02 28.28 209.38 28.93C208.12 30.27 207.41 32.04 207.41 33.89C207.41 35.73 208.12 37.51 209.38 38.85C210.02 39.50 210.77 40.01 211.60 40.36C212.44 40.71 213.33 40.90 214.24 40.90C215.14 40.90 216.04 40.71 216.87 40.36C217.71 40.01 218.46 39.50 219.09 38.85C220.36 37.51 221.07 35.73 221.07 33.89C221.07 32.04 220.36 30.27 219.09 28.93Z"/></svg><span>IceBrick® Thermal Energy Storage</span></div>
+<h1>IceBrick <b>failure simulator</b></h1>
+<p>Runs the IT Capacity Calculator engine on your baseline, then degrades IceBrick's discharge power and usable storage capacity to show how much of the added IT survives, and the kW shortfall through the day.</p>
+</div></header>
+
+<div class="wrap top">
+<aside class="ctl">
+<h3>Failure modes</h3>
+<div class="sl"><label for="pw">Max discharge power lost <output id="pwo">15%</output></label><input id="pw" type="range" min="0" max="50" step="1" value="15"><small id="pws">2,484 of 2,922 RT available</small></div>
+<div class="sl"><label for="cp">Usable storage capacity lost <output id="cpo">15%</output></label><input id="cp" type="range" min="0" max="50" step="1" value="15"><small id="cps">20,444 of 24,052 TRh available</small></div>
+<div class="btns" id="presets"></div>
+<h3>Baseline site</h3>
+<div class="grid2">
+<div class="fld"><label for="it">IT nameplate (kW)</label><input id="it" type="number" value="10000" step="500" min="1000"></div>
+<div class="fld"><label for="pmax">Max PUE</label><input id="pmax" type="number" value="1.67" step="0.01"></div>
+<div class="fld"><label for="pmin">Min PUE</label><input id="pmin" type="number" value="1.43" step="0.01"></div>
+<div class="fld"><label for="anc">Ancillary (kW)</label><input id="anc" type="number" value="1500" step="100" min="0"></div>
+<div class="fld anote"><span id="ancn">Auto: 15% of nameplate</span> <button type="button" id="ancr" hidden>Reset to 15%</button></div>
+</div>
+<details><summary>Model settings</summary>
+<div class="grid2" style="margin-top:8px">
+<div class="fld"><label for="ws">Discharge start (h)</label><input id="ws" type="number" value="10" min="0" max="23"></div>
+<div class="fld"><label for="we">Discharge end (h)</label><input id="we" type="number" value="22" min="1" max="24"></div>
+<div class="fld"><label for="eff">Store efficiency</label><input id="eff" type="number" value="0.9" step="0.01"></div>
+<div class="fld"><label for="ck">Charging kW/RT</label><input id="ck" type="number" value="1.3" step="0.05"></div>
+<div class="fld"><label for="kr">kW/RT change ratio</label><input id="kr" type="number" value="0.8" step="0.05"></div>
+<div class="fld"><label for="hr">Heat rejection ratio</label><input id="hr" type="number" value="0.97" step="0.01"></div>
+</div></details>
+<p class="busy" id="busy"></p>
+</aside>
+
+<main>
+<h2 id="headline">Calculating the baseline…</h2>
+<p class="sub" id="headsub">Design view: IT you could still commit. In operation: shortfall against the added IT already committed, per 15 minutes.</p>
+<div class="kpis" id="kpis"></div>
+<div class="chart" id="c1"></div>
+<div class="legend"><span style="--c:var(--deliv)">Added IT delivered</span><span style="--c:repeating-linear-gradient(45deg,#7A1A1D 0 3px,#C9575A 3px 5px)">Shortfall (added IT that cannot run)</span><span style="--c:var(--ink)">Firm level if sized for the failure</span></div>
+</main>
+</div>
+
+<style>
+.pa{background:var(--bg);width:calc(100% - 40px);max-width:1200px;margin:0 auto 20px;padding:8px 26px 24px;}
+.pa .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.pa .row{grid-template-columns:minmax(0,1fr)}}
+.pa section{padding-top:16px}
+</style>
+<div class="wrap pa">
+<div class="row">
+<section><h2>Power allocation without IceBrick</h2><p class="sub">kW drawn by the site today, per 15 minutes</p><div class="chart" id="pa1"></div></section>
+<section><h2 id="pah">Power allocation with IceBrick</h2><p class="sub" id="pas">kW drawn with the added IT, under the failure settings</p><div class="chart" id="pa2"></div></section>
+</div>
+<div class="legend"><span style="--c:#3E4C5A">IT (compute)</span><span style="--c:#AEC0D2">Ancillary</span><span style="--c:#CFCFCF">Chiller cooling</span><span style="--c:#BC2327">IceBrick cooling (chiller power replaced)</span><span style="--c:#E8A2A4">IceBrick charging</span><span style="--c:#232323">Power limit</span></div>
+</div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;background:var(--bg);width:calc(100% - 40px);max-width:1200px;margin:0 auto 20px;padding:8px 26px 24px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.two section{padding-top:16px}
+</style>
+<div class="wrap two">
+<section><h2 id="h2">IceBrick discharge against its power limit</h2><p class="sub">RT needed per 15 minutes to keep the site at the power envelope</p><div class="chart" id="c2"></div>
+<div class="legend"><span style="--c:var(--red)">Delivered by IceBrick</span><span style="--c:var(--redsoft)">Needed but not available</span><span style="--c:var(--ink)">Power limit</span></div></section>
+<section><h2 id="h3">Stored cooling left through the day</h2><p class="sub">TRh in the store from the start of discharge</p><div class="chart" id="c3"></div>
+<div class="legend"><span style="--c:var(--red)">With failures</span><span style="--c:var(--mut)">Baseline</span></div></section>
+</div>
+
+<style>
+.sens{background:var(--bg);width:calc(100% - 40px);max-width:1200px;margin:0 auto 20px;padding:8px 26px 24px;}
+.hm{display:grid;grid-template-columns:120px repeat(7,minmax(0,1fr));gap:3px;margin-top:12px;font-variant-numeric:tabular-nums;font-size:14px}
+.hm div{padding:9px 4px;text-align:center;border-radius:0;cursor:pointer}
+.hm .h{color:var(--mut);font-size:13px;background:none}
+.hm .on{outline:3px solid var(--red);outline-offset:-2px;font-weight:700}
+@media(max-width:600px){.hm{grid-template-columns:64px repeat(7,minmax(0,1fr));font-size:12px}.hm div{padding:7px 1px}}
+</style>
+<div class="wrap sens">
+<h2>Firm added IT across failure combinations</h2>
+<p class="sub">kW of added IT that can be committed if IceBrick is sized knowing the loss. Rows: discharge power lost. Columns: usable storage capacity lost. Outlined: the cell nearest your sliders. Click a cell to set both sliders.</p>
+<div class="hm" id="hm"></div>
+</div>
+
+<style>
+.notes{background:var(--bg);width:calc(100% - 40px);max-width:1200px;margin:0 auto 20px;padding:8px 26px 24px;font-size:14px;color:var(--mut);}
+.notes ul{padding-left:18px;margin:6px 0}
+.notes b{color:var(--ink)}
+</style>
+<div class="wrap notes">
+<b>How it works</b>
+<ul>
+<li>The baseline is the IT Capacity Calculator's own optimisation (one design day in 15-minute steps), with the calculator's default model settings. Its added IT, peak discharge and usable storage capacity are the 100% reference.</li>
+<li><b>Design view:</b> for every added-IT level in 10 kW steps, the engine gives the discharge needed in each interval. Firm IT is the highest level whose peak discharge fits the reduced power and whose daily total fits the reduced storage capacity.</li>
+<li><b>In operation:</b> the baseline IT is already sold. Where an interval needs more power than is left, IT is cut there until it fits. If the day still needs more stored cooling than is left, IT is cut further in the intervals where each kW cut saves the most stored cooling.</li>
+<li><b>Shortfall</b> is the kW of committed added IT that cannot run in a 15-minute interval. The headline average is taken over 24 hours; the average over the intervals that have a shortfall is shown beneath it. <b>Average added IT</b> is its mirror: the committed added IT minus the average shortfall, over the same two periods.</li>
+<li><b>Firm vs average:</b> firm added IT is what could be committed if IceBrick were sized for the loss; average added IT is what the committed added IT actually delivers on the design day. The design day is a peak day, so in-operation figures are upper bounds.</li>
+<li><b>Power allocation</b> charts follow the calculator: IT, ancillary, chiller cooling, IceBrick cooling (chiller power it replaces) and IceBrick charging, against the site's power limit. The with-IceBrick chart reflects the failure sliders.</li>
+</ul>
+</div>
+
+<script>
+var Engine=(()=>{var __defProp=Object.defineProperty;var __getOwnPropDesc=Object.getOwnPropertyDescriptor;var __getOwnPropNames=Object.getOwnPropertyNames;var __hasOwnProp=Object.prototype.hasOwnProperty;var __export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:true})};var __copyProps=(to,from,except,desc)=>{if(from&&typeof from==="object"||typeof from==="function"){for(let key of __getOwnPropNames(from))if(!__hasOwnProp.call(to,key)&&key!==except)__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable})}return to};var __toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:true}),mod);var calculatorEngine_exports={};__export(calculatorEngine_exports,{CHILLER_TYPES:()=>CHILLER_TYPES,DEFAULT_PARAMS:()=>DEFAULT_PARAMS,applyOptimizationToData:()=>applyOptimizationToData,generateSimulationData:()=>generateSimulationData,runElectricalOptimization:()=>runElectricalOptimization,runFullOptimization:()=>runFullOptimization,runThermalOptimization:()=>runThermalOptimization});let randomState=42;function seedRandom(seed){randomState=seed}function seededRandom(){let t=randomState+=1831565813;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}const CHILLER_TYPES=["Air-Cooled / Screw / VFD","Air-Cooled / Screw","Water-Cooled / Screw / VFD","Water-Cooled / Screw","Air-Cooled / Centrifugal","Water-Cooled / Centrifugal","Air-Cooled / Centrifugal / Mag Bearing","Water-Cooled / Centrifugal / Mag Bearing"];const DEFAULT_PARAMS={compute:20,noiseMu:.1,noiseStdv:.01,maxPue:1.65,minPue:1.45,pueNoiseMu:0,pueNoiseStdv:.01,computeToHeatRejectionRatio:.98,ancillary:1.5,ancillaryPercent:15,startDischargeHr:10,endDischargeHr:22,kwrtToRtChangeRatio:.8,thermalBatteryEfficiency:.9,electricalBatteryEfficiency:.9,chargeKwrt:1.3,dollarPerComputeKw:170,chillerType:"Air-Cooled / Screw / VFD",enabledChillerTypes:["Air-Cooled / Screw / VFD"]};function gaussianRandom(mean,stdDev){const u1=seededRandom();const u2=seededRandom();const z0=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);return z0*stdDev+mean}function gaussianRandomArray(length,mean,stdDev){return Array.from({length},()=>gaussianRandom(mean,stdDev))}function parseTimeToHours(timeStr){const[hours,minutes]=timeStr.split(":").map(Number);return hours+minutes/60}const PUE_DAILY_SHAPE=[.35,.33,.31,.3,.28,.27,.26,.25,.24,.3,.6,.78,.88,.95,.9,.96,1,.92,.85,.78,.7,.5,.45,.45];function generatePueProfile(times,pueMin,pueMax,noiseMu=0,noiseStdv=.01){const n=times.length;const t=times.map(time=>parseTimeToHours(time));const shape=t.map(hour=>{const hourFloor=Math.floor(hour)%24;const hourCeil=(hourFloor+1)%24;const frac=hour-Math.floor(hour);return PUE_DAILY_SHAPE[hourFloor]*(1-frac)+PUE_DAILY_SHAPE[hourCeil]*frac});const minShape=Math.min(...shape);const maxShape=Math.max(...shape);const normalized=shape.map(s=>(s-minShape)/(maxShape-minShape||1));const pue=normalized.map(s=>pueMin+s*(pueMax-pueMin));const noise=gaussianRandomArray(n,noiseMu,noiseStdv);return pue.map((p,i)=>p+noise[i])}function generateTimeIndex(){const times=[];for(let h=0;h<24;h++){for(let m=0;m<60;m+=15){times.push(`${h.toString().padStart(2,"0")}:${m.toString().padStart(2,"0")}`)}}return times}function kwrtChangesSim(rtLoad,newRtLoad,kwrt,kwrtToRtChangeRatio){if(rtLoad<=0)return kwrt;return(kwrtToRtChangeRatio*(newRtLoad/rtLoad-1)+1)*kwrt}function generateSimulationData(params){const times=generateTimeIndex();const computeNoise=gaussianRandomArray(times.length,params.noiseMu,params.noiseStdv);const safeMinPue=Math.max(params.minPue,1);const safeMaxPue=Math.max(params.maxPue,1);const pueValues=generatePueProfile(times,safeMinPue,safeMaxPue,params.pueNoiseMu,params.pueNoiseStdv);return times.map((time,i)=>{const compute=Math.max(params.compute-computeNoise[i],.01);const pue=Math.max(pueValues[i],1);const rtLoad=params.computeToHeatRejectionRatio*compute/3.517*1e3;const cooling=Math.max(compute*(pue-1)-params.ancillary,0);const kwrt=rtLoad>0?1e3*cooling/rtLoad:0;const total=compute+cooling+params.ancillary;const hour=parseTimeToHours(time);const allowDischarge=hour>=params.startDischargeHr&&hour<params.endDischargeHr;return{time,compute,pue,rtLoad,cooling,kwrt,total,allowDischarge}})}function runElectricalOptimization(data,params){const iterations=[];const simMaxPower=Math.max(...data.map(d=>d.total));let simAdditionalCompute=.01;while(simAdditionalCompute<3){let totalDischargeMw=0;let totalChargingMw=0;let maxDischargeMw=0;for(const point of data){const maxCompute=point.compute+simAdditionalCompute;const totalMaxRtLoad=maxCompute/point.compute*point.rtLoad;const newKwrt=kwrtChangesSim(point.rtLoad,totalMaxRtLoad,point.kwrt,params.kwrtToRtChangeRatio);const maxCooling=totalMaxRtLoad*newKwrt/1e3;const maxTotal=maxCompute+maxCooling+params.ancillary;if(point.allowDischarge){const dischargeMw=Math.max(0,maxTotal-simMaxPower);totalDischargeMw+=dischargeMw;if(dischargeMw>maxDischargeMw){maxDischargeMw=dischargeMw}}else{totalChargingMw+=simMaxPower-maxTotal}}const dischargeMwh=totalDischargeMw/4;const chargingMwh=totalChargingMw/4;const criteriaPass=dischargeMwh<=params.electricalBatteryEfficiency*chargingMwh;const efficiency=maxDischargeMw>0?100*(simAdditionalCompute/maxDischargeMw):0;iterations.push({additionalCompute:simAdditionalCompute,dischargeMwh,chargingMwh,criteriaPass,maxDischargeMw,efficiency});if(criteriaPass){simAdditionalCompute+=.01}else{break}}return iterations}function solveNostromoPartPerRow(data,compAdditionalCompute,params,maxPower,iters=25,eps=1e-6){const n=data.length;const parts=new Array(n).fill(0);const infeasible=new Array(n).fill(false);const lo=new Array(n).fill(0);const hi=new Array(n).fill(1);const maxCompute=data.map(d=>d.compute+compAdditionalCompute);const totalMaxRtLoad=data.map((d,i)=>maxCompute[i]/d.compute*d.rtLoad);const computeMaxTotal=partArr=>{return data.map((d,i)=>{const nostRt=d.allowDischarge?partArr[i]*totalMaxRtLoad[i]:0;const custRt=totalMaxRtLoad[i]-nostRt;const newKwrt=kwrtChangesSim(d.rtLoad,custRt,d.kwrt,params.kwrtToRtChangeRatio);const maxCooling=custRt*newKwrt/1e3;return maxCompute[i]+maxCooling+params.ancillary})};const mtAt1=computeMaxTotal(hi);for(let i=0;i<n;i++){if(data[i].allowDischarge&&mtAt1[i]>maxPower+eps){infeasible[i]=true}}for(let iter=0;iter<iters;iter++){const mid=lo.map((l,i)=>(l+hi[i])/2);const mtMid=computeMaxTotal(mid);for(let i=0;i<n;i++){if(data[i].allowDischarge&&!infeasible[i]){if(mtMid[i]>maxPower){lo[i]=mid[i]}else{hi[i]=mid[i]}}}}for(let i=0;i<n;i++){if(data[i].allowDischarge){parts[i]=infeasible[i]?1:hi[i]}}return{parts,infeasible,totalMaxRtLoad,maxCompute}}function runThermalOptimization(data,params){const iterations=[];const simMaxPower=Math.max(...data.map(d=>d.total));let simAdditionalCompute=.01;const eps=1e-6;while(simAdditionalCompute>0){const{parts,totalMaxRtLoad,maxCompute}=solveNostromoPartPerRow(data,simAdditionalCompute,params,simMaxPower,25,eps);let totalNostRtLoad=0;let totalNostMwLoad=0;let totalChargingMw=0;let maxPowerReduction=0;let maxNostMwLoad=0;for(let i=0;i<data.length;i++){const point=data[i];const nostRtLoad=point.allowDischarge?parts[i]*totalMaxRtLoad[i]:0;const nostMwLoad=nostRtLoad*point.kwrt/1e3;const custRtLoad=totalMaxRtLoad[i]-nostRtLoad;const newKwrt=kwrtChangesSim(point.rtLoad,totalMaxRtLoad[i],point.kwrt,params.kwrtToRtChangeRatio);const maxCooling=custRtLoad*newKwrt/1e3;const maxTotal=maxCompute[i]+maxCooling+params.ancillary;totalNostRtLoad+=nostRtLoad;totalNostMwLoad+=nostMwLoad;if(!point.allowDischarge){totalChargingMw+=simMaxPower-maxTotal}if(nostMwLoad>maxPowerReduction){maxPowerReduction=nostMwLoad}if(nostMwLoad>maxNostMwLoad){maxNostMwLoad=nostMwLoad}}const nostRtLoadTotal=totalNostRtLoad/4;const nostMwLoadTotal=totalNostMwLoad/4;const chargingMwh=totalChargingMw/4;const criteriaPass=params.chargeKwrt/1e3*totalNostRtLoad/4<=params.thermalBatteryEfficiency*chargingMwh;const systemSizeMwh=nostMwLoadTotal;const efficiency=maxNostMwLoad>0?100*(simAdditionalCompute/maxNostMwLoad):0;iterations.push({additionalCompute:simAdditionalCompute,nostRtLoadTotal,nostMwLoadTotal,chargingMwh,criteriaPass,maxPowerReduction,systemSizeMwh,maxNostMwLoad,efficiency});if(criteriaPass){simAdditionalCompute+=.01}else{break}}return iterations}function applyOptimizationToData(data,additionalCompute,params){const simMaxPower=Math.max(...data.map(d=>d.total));const{parts,totalMaxRtLoad,maxCompute}=solveNostromoPartPerRow(data,additionalCompute,params,simMaxPower);return data.map((point,i)=>{const nostRtLoad=point.allowDischarge?parts[i]*totalMaxRtLoad[i]:0;const nostMwLoad=nostRtLoad*point.kwrt/1e3;const custRtLoad=totalMaxRtLoad[i]-nostRtLoad;const newKwrt=kwrtChangesSim(point.rtLoad,totalMaxRtLoad[i],point.kwrt,params.kwrtToRtChangeRatio);const maxCooling=custRtLoad*newKwrt/1e3;const maxTotal=maxCompute[i]+maxCooling+params.ancillary;const chargingPlaceholderMw=point.allowDischarge?0:simMaxPower-maxTotal;return{...point,maxCompute:maxCompute[i],maxCooling,maxTotal,nostromoCooling:nostMwLoad,nostromoChargingMw:chargingPlaceholderMw,totalMaxRtLoad:totalMaxRtLoad[i],nostRtLoad,nostMwLoad,custRtLoad,nostromoPart:parts[i],newKwrt}})}function runFullOptimization(params){seedRandom(42);const baseData=generateSimulationData(params);const electricalIterations=runElectricalOptimization(baseData,params);const thermalIterations=runThermalOptimization(baseData,params);const lastValidThermal=thermalIterations.filter(r=>r.criteriaPass).pop();const finalAdditionalCompute=(lastValidThermal==null?void 0:lastValidThermal.additionalCompute)||0;const optimizedData=applyOptimizationToData(baseData,finalAdditionalCompute,params);const currentPuePeak=Math.max(...baseData.map(d=>d.pue));let futurePuePeak=0;for(const d of optimizedData){if(d.maxCompute&&d.maxCooling&&d.nostromoCooling!==void 0){const pue=(d.maxCompute+d.maxCooling+params.ancillary-d.nostromoCooling)/d.maxCompute;if(pue>futurePuePeak)futurePuePeak=pue}}const yearlyRevenue=finalAdditionalCompute*params.dollarPerComputeKw*12/1e3;const finalSystemSizeMwh=(lastValidThermal==null?void 0:lastValidThermal.systemSizeMwh)||0;const finalNostRtLoadTotal=(lastValidThermal==null?void 0:lastValidThermal.nostRtLoadTotal)||0;const finalMaxPowerReduction=(lastValidThermal==null?void 0:lastValidThermal.maxPowerReduction)||0;return{baseData,optimizedData,results:{electricalIterations,thermalIterations,finalAdditionalCompute,finalSystemSizeMwh,finalNostRtLoadTotal,finalMaxPowerReduction,currentPuePeak:Math.round(currentPuePeak*100)/100,futurePuePeak:Math.round(futurePuePeak*100)/100,yearlyRevenue:Math.round(yearlyRevenue*100)/100}}}return __toCommonJS(calculatorEngine_exports);})();
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ADMIN={noiseMu:0.2,noiseStdv:0.02,pueNoiseMu:0,pueNoiseStdv:0.005,ancillaryPercent:15,electricalBatteryEfficiency:0.9,chillerType:'Air-Cooled / Screw / VFD',enabledChillerTypes:['Air-Cooled / Screw / VFD']};
+let M=null; // model: {A0, times, disc[], need[k][i], peak[k], trh[k], P0, E0, rate, params}
+const f0=n=>Math.round(n).toLocaleString('en-US');
+const f2=n=>n.toFixed(2);
+const fk=n=>f0(n*1000)+' kW';
+const fh=n=>n.toFixed(2).replace(/\.?0+$/,'');
+
+function params(){
+  const n=id=>parseFloat($(id).value);
+  return Object.assign({},Engine.DEFAULT_PARAMS,ADMIN,{compute:n('it')/1000,maxPue:n('pmax'),minPue:n('pmin'),ancillary:n('anc')/1000,
+    startDischargeHr:n('ws'),endDischargeHr:n('we'),thermalBatteryEfficiency:n('eff'),chargeKwrt:n('ck'),kwrtToRtChangeRatio:n('kr'),computeToHeatRejectionRatio:n('hr')});
+}
+function build(){
+  const p=params();
+  if(!(p.compute>0)||!(p.maxPue>=p.minPue)){ $('busy').textContent='Check the baseline inputs: IT above 0 and max PUE at least min PUE.'; return; }
+  const r=Engine.runFullOptimization(p);
+  const A0=+r.results.finalAdditionalCompute.toFixed(2);
+  const base=r.baseData, K=Math.round(A0*100);
+  const need=[base.map(()=>0)];
+  for(let k=1;k<=K;k++) need.push(Engine.applyOptimizationToData(base,k/100,p).map(d=>d.nostRtLoad||0));
+  const peak=need.map(a=>Math.max(...a)), trh=need.map(a=>a.reduce((s,v)=>s+v,0)/4);
+  M={A0,K,times:base.map(d=>d.time),disc:base.map(d=>d.allowDischarge),need,peak,trh,P0:peak[K],E0:trh[K],env:Math.max(...base.map(d=>d.total)),p,
+     comp:base.map(d=>d.compute),rt:base.map(d=>d.rtLoad),kw:base.map(d=>d.kwrt),cool0:base.map(d=>d.cooling)};
+  $('busy').textContent=`Baseline: +${fk(A0)} added IT, ${f0(M.P0)} RT peak discharge, ${f0(M.E0)} TRh usable storage, power limit ${fk(M.env)}.`;
+  heat(); update();
+}
+function firm(capP,capE){ for(let k=M.K;k>=0;k--) if(M.peak[k]<=capP+1e-6&&M.trh[k]<=capE+1e-6) return k; return 0; }
+function operate(capP,capE){
+  const n=M.times.length, ki=new Array(n).fill(M.K), nd=M.need;
+  for(let i=0;i<n;i++){ if(!M.disc[i]) continue; while(ki[i]>0&&nd[ki[i]][i]>capP+1e-6) ki[i]--; }
+  let tot=0; for(let i=0;i<n;i++) tot+=nd[ki[i]][i]/4;
+  let guard=0;
+  while(tot>capE+1e-6&&guard++<200000){
+    let best=-1,bi=-1;
+    for(let i=0;i<n;i++){ if(!M.disc[i]||ki[i]===0) continue; const g=nd[ki[i]][i]-nd[ki[i]-1][i]; if(g>best){best=g;bi=i;} }
+    if(bi<0) break;
+    tot-=best/4; ki[bi]--;
+  }
+  return ki;
+}
+function update(){
+  if(!M) return;
+  const pw=+$('pw').value, cp=+$('cp').value;
+  const capP=M.P0*(1-pw/100), capE=M.E0*(1-cp/100);
+  $('pwo').textContent=pw+'%'; $('cpo').textContent=cp+'%';
+  $('pws').textContent=`${f0(capP)} of ${f0(M.P0)} RT available`;
+  $('cps').textContent=`${f0(capE)} of ${f0(M.E0)} TRh available`;
+  const kf=firm(capP,capE), Af=kf/100;
+  const ki=operate(capP,capE);
+  const cut=ki.map(k=>M.A0-k/100); // MW taken per interval
+  const cutMWh=cut.reduce((s,v)=>s+v,0)/4, cutPeak=Math.max(...cut), cutH=cut.filter(v=>v>0.0049).length/4;
+  const binding=kf===M.K?'no limit binds':(M.peak[kf+1]>capP+1e-6&&M.trh[kf+1]>capE+1e-6?'power and storage both bind':(M.peak[kf+1]>capP+1e-6?'power binds':'storage binds'));
+  const avgAff=cutH>0?cutMWh/cutH:0, avg24=cutMWh/24;
+  $('headline').textContent=(pw||cp)?`${f0(Af*1000)} of the ${fk(M.A0)} added IT stays firm`:`No failure: all ${fk(M.A0)} of added IT is delivered`;
+  $('headsub').textContent=`Design view (${binding}): IT you could still commit. In operation: shortfall against the ${fk(M.A0)} already committed, per 15 minutes.`;
+  const K=[['t','Firm added IT',fk(Af),`${((Af/M.A0-1)*100||0).toFixed(1)}% vs ${fk(M.A0)}`],
+    ['r','Average kW shortfall',f0(avg24*1000)+' kW',`over 24 h · ${f0(avgAff*1000)} kW over the ${fh(cutH)} h with a shortfall`],
+    ['r','Peak kW shortfall',f0(cutPeak*1000)+' kW',`worst 15 minutes · ${fh(cutH)} h a day affected`],
+    ['t','Average added IT',f0((M.A0-avg24)*1000)+' kW',`over 24 h · ${f0((M.A0-avgAff*(cutH>0?1:0))*1000)} kW over the ${fh(cutH)} h with a shortfall`]];
+  $('kpis').innerHTML=[K[0],K[3],K[2],K[1]].map(([c,a,b,d])=>`<div class="k ${c}"><span>${a}</span><b>${b}</b><i>${d}</i></div>`).join('');
+  S={ki,cut,capP,capE,Af};
+  draw1();drawPA();draw2();draw3();mark();
+}
+let S=null;
+const W=el=>Math.max(300,el.clientWidth);
+const hrs=t=>+t.slice(0,2)+(+t.slice(3))/60;
+function axisX(x,y0,h,from,to,step){let s='';for(let t=from;t<=to;t+=step){s+=`<text x="${x(t)}" y="${y0+16}" text-anchor="${t===to?'end':t===from?'start':'middle'}" font-size="12" fill="var(--mut)">${String(t).padStart(2,'0')}:00</text>`;}return s;}
+function nice(m){const r=m/4,p=10**Math.floor(Math.log10(r)),q=r/p,st=(q<=1?1:q<=2?2:q<=2.5?2.5:q<=5?5:10)*p;return [st*Math.ceil(m/st),st];}
+function axisY(ymax,y,w,l,fmt,st){let s='';for(let v=0;v<=ymax+1e-9;v+=st){s+=`<line x1="${l}" x2="${w-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${fmt(v)}</text>`;}return s;}
+function tipOn(el,svg,x0,dx,fn){
+  let tip=el.querySelector('.tip'); if(!tip){tip=document.createElement('div');tip.className='tip';el.appendChild(tip);}
+  svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),px=e.clientX-b.left;const i=Math.floor((px-x0)/dx);if(i<0||i>=96){tip.style.display='none';return;}
+    tip.innerHTML=fn(i);tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,px+12),b.width-tw)+'px';tip.style.top='8px';};
+  svg.onpointerleave=()=>tip.style.display='none';
+}
+function draw1(){
+  const el=$('c1'),w=W(el),h=Math.round(Math.min(460,Math.max(260,w*.5))),l=74,t=14,b=26,x=hh=>l+(w-8-l)*hh/24,dx=(w-8-l)/96;
+  const [ymax,st1]=nice(Math.max(M.A0,0.1)*1.12),y=v=>t+(h-t-b)*(1-v/ymax);
+  let del='',cut='';
+  S.ki.forEach((k,i)=>{const a=k/100,c=M.A0-a,X=l+i*dx;
+    del+=`<rect x="${X}" y="${y(a)}" width="${Math.max(dx-.6,.5)}" height="${y(0)-y(a)}" fill="var(--deliv)"/>`;
+    if(c>0.0049) cut+=`<rect x="${X}" y="${y(M.A0)}" width="${Math.max(dx-.6,.5)}" height="${y(a)-y(M.A0)}" fill="url(#hatch)"/>`;});
+  const ws=M.p.startDischargeHr,we=M.p.endDischargeHr;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Added IT delivered and curtailed through the day"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--short)"/><line x1="0" y1="0" x2="0" y2="6" stroke="#C9575A" stroke-width="2"/></pattern></defs>
+  <rect x="${x(ws)}" y="${t}" width="${x(we)-x(ws)}" height="${h-t-b}" fill="var(--panel)"/>
+  ${axisY(ymax,y,w,l,v=>f0(v*1000)+' kW',st1)}${del}${cut}
+  <line x1="${l}" x2="${w-8}" y1="${y(S.Af)}" y2="${y(S.Af)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <text x="${w-12}" y="${y(S.Af)+(S.Af<M.A0*0.93?-6:16)}" text-anchor="end" font-size="12" font-weight="600" class="lb" fill="var(--ink)">Firm ${f0(S.Af*1000)} kW</text>
+  <text x="${x((ws+we)/2)}" y="${t+14}" text-anchor="middle" font-size="12" fill="var(--mut)">Discharge window</text>
+  ${axisX(x,h-b,0,0,24,3)}</svg>`;
+  tipOn(el,el.querySelector('svg'),l,dx,i=>`<b>${M.times[i]}</b><br>Delivered ${f0(S.ki[i]*10)} kW<br>Shortfall <b style="color:var(--short)">${f0(S.cut[i]*1000)} kW</b>`);
+}
+function draw2(){
+  const el=$('c2'),w=W(el),h=Math.round(Math.min(300,Math.max(220,w*.55))),l=58,t=14,b=26;
+  const ws=M.p.startDischargeHr,we=M.p.endDischargeHr,idx=M.times.map((_,i)=>i).filter(i=>M.disc[i]);
+  const x=hh=>l+(w-8-l)*(hh-ws)/(we-ws),dx=(w-8-l)/idx.length,[ymax,st2]=nice(M.P0*1.12),y=v=>t+(h-t-b)*(1-v/ymax);
+  let bars='';idx.forEach((i,j)=>{const full=M.need[M.K][i],got=M.need[S.ki[i]][i],X=l+j*dx;
+    bars+=`<rect x="${X}" y="${y(full)}" width="${dx-.8}" height="${y(0)-y(full)}" fill="var(--redsoft)"/><rect x="${X}" y="${y(got)}" width="${dx-.8}" height="${y(0)-y(got)}" fill="var(--red)"/>`;});
+  let ax='';for(let hh=ws;hh<=we;hh+=2) ax+=`<text x="${x(hh)}" y="${h-b+16}" text-anchor="${hh+2>we?'end':hh===ws?'start':'middle'}" font-size="12" fill="var(--mut)">${String(hh).padStart(2,'0')}:00</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="IceBrick discharge against its power limit">${axisY(ymax,y,w,l,v=>f0(v),st2)}${bars}
+  <line x1="${l}" x2="${w-8}" y1="${y(S.capP)}" y2="${y(S.capP)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <text x="${w-12}" y="${y(S.capP)-6}" text-anchor="end" font-size="12" class="lb" fill="var(--ink)">${f0(S.capP)} RT limit</text>${ax}</svg>`;
+  tipOn(el,el.querySelector('svg'),l,dx,j=>{const i=idx[j];if(i===undefined)return'';return `<b>${M.times[i]}</b><br>Needed at sold IT ${f0(M.need[M.K][i])} RT<br>Delivered ${f0(M.need[S.ki[i]][i])} RT`;});
+}
+function draw3(){
+  const el=$('c3'),w=W(el),h=Math.round(Math.min(300,Math.max(220,w*.55))),l=64,t=14,b=26;
+  const ws=M.p.startDischargeHr,we=M.p.endDischargeHr,idx=M.times.map((_,i)=>i).filter(i=>M.disc[i]);
+  const x=hh=>l+(w-8-l)*(hh-ws)/(we-ws),[ymax,st3]=nice(M.E0*1.1),y=v=>t+(h-t-b)*(1-v/ymax);
+  let a=M.E0,c=S.capE,pa=`M${x(ws)} ${y(a)}`,pc=`M${x(ws)} ${y(c)}`,empty=null;
+  idx.forEach((i,j)=>{a-=M.need[M.K][i]/4;c-=M.need[S.ki[i]][i]/4;const hh=hrs(M.times[i])+.25;pa+=` L${x(hh)} ${y(Math.max(a,0))}`;pc+=` L${x(hh)} ${y(Math.max(c,0))}`;if(empty===null&&c<=S.capE*0.002&&S.capE<M.E0-1)empty=M.times[i];});
+  let ax='';for(let hh=ws;hh<=we;hh+=2) ax+=`<text x="${x(hh)}" y="${h-b+16}" text-anchor="${hh+2>we?'end':hh===ws?'start':'middle'}" font-size="12" fill="var(--mut)">${String(hh).padStart(2,'0')}:00</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Stored cooling left through the day">${axisY(ymax,y,w,l,v=>f0(v),st3)}
+  <path d="${pa}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="5 4"/><path d="${pc}" fill="none" stroke="var(--red)" stroke-width="2.6"/>
+  <text x="${x(ws)+8}" y="${y(S.capE)-10}" font-size="12" class="lb" fill="var(--ink)">Starts at ${f0(S.capE)} TRh</text>
+  ${empty?`<text x="${w-12}" y="${t+14}" text-anchor="end" font-size="12" class="lb" fill="var(--red)">Empty at ${empty}; IT curtailed to fit</text>`:''}${ax}</svg>`;
+}
+
+function ksim(rt,nw,k){return rt<=0?k:(M.p.kwrtToRtChangeRatio*(nw/rt-1)+1)*k;}
+function allocation(ki){
+  const n=M.times.length,rows=[];let disTrh=0;
+  for(let i=0;i<n;i++){const a=ki?ki[i]/100:0,c=M.comp[i],tot=(c+a)/c*M.rt[i],nost=ki?M.need[ki[i]][i]:0,cust=tot-nost;
+    const chil=ki?cust*ksim(M.rt[i],cust,M.kw[i])/1000:M.cool0[i];
+    rows.push({it:(c+a)*1000,anc:M.p.ancillary*1000,cool:chil*1000,ib:nost*M.kw[i],chg:0});disTrh+=nost/4;}
+  if(ki){const needMWh=disTrh/M.p.thermalBatteryEfficiency*M.p.chargeKwrt/1000;
+    const head=rows.map((r,i)=>M.disc[i]?0:Math.max(0,M.env*1000-(r.it+r.anc+r.cool)));const hs=head.reduce((x,y)=>x+y,0)/4/1000;
+    const sc=hs>0?Math.min(1,needMWh/hs):0;rows.forEach((r,i)=>r.chg=head[i]*sc);}
+  return rows;
+}
+function drawPAone(el,rows,withIB){
+  const w=W(el),h=Math.round(Math.min(320,Math.max(230,w*.55))),l=62,t=14,b=26;
+  const [ymax,st]=nice(M.env*1000*1.12),x=i=>l+(w-8-l)*i/96,y=v=>t+(h-t-b)*(1-v/ymax);
+  const keys=[['it','#3E4C5A',1],['anc','#AEC0D2',1],['cool','#CFCFCF',1]].concat(withIB?[['ib','#BC2327',1],['chg','#E8A2A4',1]]:[]);
+  const acc=rows.map(()=>0);let areas='';
+  keys.forEach(([k,c,o])=>{const lo=acc.slice();rows.forEach((r,i)=>acc[i]+=r[k]);
+    let d='M'+x(0)+' '+y(acc[0]);rows.forEach((r,i)=>{d+=' L'+x(i)+' '+y(acc[i])+' L'+x(i+1)+' '+y(acc[i]);});
+    for(let i=rows.length-1;i>=0;i--){d+=' L'+x(i+1)+' '+y(lo[i])+' L'+x(i)+' '+y(lo[i]);}
+    areas+=`<path d="${d}Z" fill="${c}" fill-opacity="${o}"/>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="Power allocation ${withIB?'with':'without'} IceBrick">${axisY(ymax,y,w,l,v=>f0(v),st)}${areas}
+  <line x1="${l}" x2="${w-8}" y1="${y(M.env*1000)}" y2="${y(M.env*1000)}" stroke="#232323" stroke-dasharray="5 5" stroke-width="1.5"/>
+  <text x="${l+6}" y="${y(M.env*1000)-6}" font-size="12" class="lb" fill="#232323" font-weight="600">Power limit ${fk(M.env)}</text>
+  ${axisX(i=>x(i*4),h-b,0,0,24,6)}</svg>`;
+  tipOn(el,el.querySelector('svg'),l,(w-8-l)/96,i=>{const r=rows[i],tot=r.it+r.anc+r.cool+r.chg;return `<b>${M.times[i]}</b><br>IT ${f0(r.it)} kW<br>Ancillary ${f0(r.anc)} kW<br>Chillers ${f0(r.cool)} kW`+(withIB?`<br>IceBrick cooling ${f0(r.ib)} kW<br>IceBrick charging ${f0(r.chg)} kW`:'')+`<br><b>Grid draw ${f0(tot)} kW</b>`;});
+}
+function drawPA(){drawPAone($('pa1'),allocation(null),false);drawPAone($('pa2'),allocation(S.ki),true);
+  const pw=+$('pw').value,cp=+$('cp').value;const fl=[pw?`power −${pw}%`:'',cp?`storage −${cp}%`:''].filter(Boolean).join(', ');$('pas').textContent=fl?`${fk(M.A0)} added IT committed; ${fl}; shortfall removed from IT`:`${fk(M.A0)} added IT, no failure`;}
+const STEPS=[0,10,15,20,30,40,50];
+function heat(){
+  let s='<div class="h">Power ↓ / Storage →</div>'+STEPS.map(c=>`<div class="h">${c}%</div>`).join('');
+  const vals=[];STEPS.forEach(p=>STEPS.forEach(c=>vals.push(firm(M.P0*(1-p/100),M.E0*(1-c/100))/100)));const lo=Math.min(...vals);
+  STEPS.forEach(p=>{s+=`<div class="h">${p}%</div>`;STEPS.forEach(c=>{const v=firm(M.P0*(1-p/100),M.E0*(1-c/100))/100,r=M.A0>lo?(v-lo)/(M.A0-lo):1;
+    s+=`<div data-p="${p}" data-c="${c}" style="background:color-mix(in srgb,#3E4C5A ${Math.round(8+r*84)}%,#F8F3F3);color:${r>.5?'#fff':'var(--ink)'}" title="${p}% power lost, ${c}% storage capacity lost: ${f0(v*1000)} kW">${f0(v*1000)}</div>`;});});
+  $('hm').innerHTML=s;
+}
+function mark(){const nr=v=>STEPS.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a),p=nr(+$('pw').value),c=nr(+$('cp').value);document.querySelectorAll('.hm [data-p]').forEach(d=>d.classList.toggle('on',+d.dataset.p===p&&+d.dataset.c===c));}
+const PRE=[['No failure',0,0],['Power −15%',15,0],['Power −30%',30,0],['Storage −15%',0,15],['Storage −30%',0,30],['Both −15%',15,15],['Both −30%',30,30]];
+$('presets').innerHTML=PRE.map(([n],i)=>`<button type="button" data-i="${i}">${n}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[,p,c]=PRE[+b.dataset.i];$('pw').value=p;$('cp').value=c;update();};
+$('pw').oninput=update;$('cp').oninput=update;
+let ancManual=false;
+const ancAuto=()=>{if(!ancManual){$('anc').value=Math.round(parseFloat($('it').value)*0.15)||0;}$('ancn').textContent=ancManual?'Set manually':'Auto: 15% of nameplate';$('ancr').hidden=!ancManual;};
+$('it').addEventListener('input',ancAuto);
+$('anc').addEventListener('input',e=>{if(e.isTrusted){ancManual=Math.abs(parseFloat($('anc').value)-Math.round(parseFloat($('it').value)*0.15))>0.5;ancAuto();}});
+$('ancr').onclick=()=>{ancManual=false;ancAuto();clearTimeout(tm);tm=setTimeout(build,100);};
+let tm;document.querySelectorAll('.ctl input[type=number]').forEach(e=>e.addEventListener('input',()=>{clearTimeout(tm);$('busy').textContent='Recalculating baseline…';tm=setTimeout(build,400);}));
+$('hm').onclick=e=>{const d=e.target.closest('[data-p]');if(!d)return;$('pw').value=d.dataset.p;$('cp').value=d.dataset.c;update();};
+const ro=new ResizeObserver(()=>{if(M&&S){draw1();drawPA();draw2();draw3();}});ro.observe($('c1'));ro.observe($('c2'));ro.observe($('pa1'));
+setTimeout(build,0);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
